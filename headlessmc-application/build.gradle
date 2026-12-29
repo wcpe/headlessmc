@@ -86,6 +86,14 @@ def generateHeadlessMcResources = tasks.register('generateHeadlessMcResources') 
 
 sourceSets.main.resources.srcDir(generateHeadlessMcResources)
 
+// The executable jar can be distributed separately from the source archive.
+tasks.named('processResources') {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+        rename 'LICENSE', 'LICENSE-headlessmc'
+    }
+}
+
 // quarkusDev is not that great, especially if we want to debug from the shell
 // quarkusRun is not a JavaExec, so IntelliJ cannot attach a debugger
 // the gradle application plugin run task somehow also runs quarkusDev

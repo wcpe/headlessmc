@@ -37,7 +37,9 @@ public class FabricVersionCacheTest {
         );
 
         List<BuildData> builds = bundled.iterator().next();
-        assertFalse(builds.isEmpty());
+        assertTrue(BuildData.isValidIndex(builds));
+        assertFalse(BuildData.isValidIndex(List.of()));
+        assertFalse(BuildData.isValidIndex(List.of(new BuildData(".", 1, "unrelated", "0.1", false))));
         assertNotNull(builds.getFirst().version());
     }
 

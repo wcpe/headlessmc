@@ -26,6 +26,8 @@
 > Accounts will always be validated.
 > Offline accounts can only be used to run the game headlessly in CI/CD pipelines.
 
+For the wcpe fork, see [HeadlessMC releases for Calcite](docs/wcpe-release.md) for builds, verification and publishing.
+
 HeadlessMc is a feature rich launcher for Minecraft Java Edition that runs in your terminal.
 It can run the Minecraft client in headless mode, e.g. enabling you to run it on CI/CD runners.
 What's more, it handles various mod loaders, modpacks, mods, resourcepacks, shaderpacks, datapacks...

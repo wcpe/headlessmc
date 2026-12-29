@@ -3,6 +3,8 @@ package io.github.headlesshq.headlessmc.platform.fabric;
 import io.github.headlesshq.headlessmc.reflection.ReflectionRegistered;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
+import java.util.List;
+
 /**
  * JSON object from
  * <a href=https://meta.fabricmc.net/v2/versions/loader>
@@ -30,5 +32,10 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
 record BuildData(
     String separator, int build, String maven, String version, boolean stable
 ) implements ReflectionRegistered {
+    static boolean isValidIndex(List<BuildData> builds) {
+        return !builds.isEmpty() && builds.stream().allMatch(entry -> entry != null
+            && entry.version() != null && !entry.version().isBlank()
+            && ("net.fabricmc:fabric-loader:" + entry.version()).equals(entry.maven()));
+    }
 
 }

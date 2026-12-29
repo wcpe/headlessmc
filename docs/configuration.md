@@ -114,6 +114,9 @@ hmc.updater.enabled                                        true                 
 hmc.updater.interval-hours                                 24                                         Hours after which updaters check remote sources again before a long running command, like launch or install, instead of using their cached result.
 hmc.updater.repository                                     headlesshq/headlessmc                      GitHub repository (owner/repo) to check for newer releases.
 hmc.updater.timeout-ms                                     3000                                       Timeout in milliseconds for the check for newer releases.
+hmc.version-index.directory                                -                                          Directory for public Minecraft and loader version indexes. Defaults to the HeadlessMc cache directory.
+hmc.version-index.max-age                                  P180D                                      Lifetime of a downloaded index. PT0S requests a refresh on the next lookup.
+hmc.version-index.timeout                                  PT30S                                      Time budget for one index refresh, including retries and reading the body.
 hmc.xvfb.check                                             false                                      Whether to check if HeadlessMc is running with XVFB. For CI/CD pipelines.
 ```
 
@@ -136,3 +139,27 @@ Memory:
  - Free:  41.95 MB
 ------------------------------------------
 ```
+
+## Shared version indexes
+
+Set `-Dhmc.version-index.directory=/path/to/indexes` on the launcher JVM to reuse the
+Vanilla, Fabric, Forge and NeoForge indexes across separate HeadlessMc homes. Only
+the public `*-versions.json` files use this directory. Profiles, credentials and
+installed-version matches still use their normal locations.
+
+The default lifetime is 180 days. Reading a cached index does not renew it.
+Run `version refresh` to update all four indexes or `version refresh neoforge` to
+update just NeoForge. You can also pass several exact platform names, such as
+`version refresh forge fabric`. The command only updates version metadata.
+
+Each refresh validates the response and atomically replaces the corresponding
+file. If the download, validation or write fails, HeadlessMc keeps the old file
+and its timestamp. It uses the bundled index when no usable local file exists.
+The command reports the outcome for each platform independently. To force a
+refresh on the next lookup instead, set `-Dhmc.version-index.max-age=PT0S`.
+Exact builds already known to the launcher may skip the lookup entirely.
+
+Minecraft 1.20.1 installers for both Forge and early NeoForge used the same
+`1.20.1-forge-*` prefix. An unconditional `--fml.forgeGroup net.minecraftforge`
+in the installed version identifies Forge. If that information is missing,
+HeadlessMc keeps checking the NeoForge index to support the old installers.

@@ -99,16 +99,23 @@ class FabricFactory {
     @Fabric
     @Produces
     @ApplicationScoped
-    Cache<List<BuildData>> createBuildDataCache(
+    Cache<List<BuildData>> createBuildDataCache(@Fabric VersionIndex<List<BuildData>> index) {
+        return index.cache();
+    }
+
+    @Fabric
+    @Produces
+    @ApplicationScoped
+    VersionIndex<List<BuildData>> createVersionIndex(
         PlatformCacheService platformCacheService,
         @FabricBuildData URI url
     ) {
-        //noinspection Convert2Diamond
-        return platformCacheService.versionCacheList(
+        return platformCacheService.versionIndex(
             new TypeLiteral<List<BuildData>>() {},
             Fabric.PLATFORM_NAME,
             url,
-            0L
+            0L,
+            BuildData::isValidIndex
         );
     }
 

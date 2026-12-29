@@ -12,7 +12,6 @@ import io.github.headlesshq.headlessmc.platform.PlatformService;
 import io.github.headlesshq.headlessmc.platform.PlatformVersion;
 import io.github.headlesshq.headlessmc.platform.VanillaVersion;
 import io.github.headlesshq.headlessmc.platform.VersionID;
-import io.github.headlesshq.headlessmc.platform.client.DefaultVersionMatcher;
 import io.github.headlesshq.headlessmc.platform.client.VersionMatcher;
 import io.github.headlesshq.headlessmc.platform.forge.Forge;
 import io.github.headlesshq.headlessmc.platform.forge.PrismIndex;
@@ -26,7 +25,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -146,9 +147,7 @@ class NeoForgeVersionsTest {
         platformService = new FakePlatformService(
             new FakeVanillaPlatform("1.21.10", "1.20.4", "1.20.1"), neoforge
         );
-        return new NeoForgeVersionMatcher(
-            new DefaultVersionMatcher(vanillaVersions, versions), NeoForge.PLATFORM_NAME
-        );
+        return new NeoForgeVersionMatcher(vanillaVersions, versions);
     }
 
     @Test
@@ -157,6 +156,40 @@ class NeoForgeVersionsTest {
 
         assertEquals(NeoForge.PLATFORM_NAME, matcher.getPlatformName());
         assertInstanceOf(VersionMatcher.class, matcher.getDefaultVersionMatcher());
+    }
+
+    private record Argument(List<String> value) implements Version.Argument {
+        @Override
+        public List<Version.Rule> getRules() {
+            return List.of();
+        }
+    }
+
+    @Test
+    void explicitForgeGroupDoesNotQueryTheNeoForgeIndex() {
+        FakeVersion version = new FakeVersion("1.20.1-forge-47.3.0").withArguments(Map.of(
+            Version.GAME_ARGUMENTS, List.of(
+                new Argument(List.of("--fml.forgeGroup")), new Argument(List.of("net.minecraftforge"))
+            )
+        ));
+        FakeVersionService versions = new FakeVersionService(NeoForge.PLATFORM_NAME) {
+            @Override
+            public SequencedSet<BoundPlatformVersion> getVersions() {
+                return fail("Forge metadata should rule out NeoForge without an index lookup");
+            }
+        };
+        NeoForgeVersionMatcher matcher = matcher(versions);
+        assertFalse(matcher.canMatch(platformService, version, processor));
+    }
+
+    @Test
+    void legacyNeoForgeWithoutAGroupStillResolves() {
+        NeoForgeVersionMatcher matcher = matcher(new FakeVersionService(NeoForge.PLATFORM_NAME)
+            .withBuilds("1.20.1", "47.1.104"));
+        FakeVersion version = new FakeVersion("1.20.1-forge-47.1.104").withArguments(Map.of(
+            Version.GAME_ARGUMENTS, List.of(new Argument(List.of("--fml.fmlVersion", "47.2.2")))
+        ));
+        assertTrue(matcher.canMatch(platformService, version, processor));
     }
 
     @Test

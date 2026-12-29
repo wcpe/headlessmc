@@ -22,7 +22,8 @@ import picocli.CommandLine;
     subcommands = {
         RemoveCommand.class,
         InstallCommand.class,
-        ListCommand.class
+        ListCommand.class,
+        RefreshCommand.class
     }
 )
 @RequiredArgsConstructor(onConstructor_ = {@Inject})

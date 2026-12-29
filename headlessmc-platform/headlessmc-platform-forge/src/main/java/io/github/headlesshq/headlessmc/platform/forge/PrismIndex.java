@@ -39,6 +39,14 @@ public record PrismIndex(String uid, List<Meta> versions) implements ReflectionR
      */
     public static final long CACHE_VERSION = 1;
 
+    public boolean isValidFor(String expectedUid) {
+        return expectedUid.equals(uid) && versions != null && !versions.isEmpty()
+            && versions.stream().allMatch(meta -> meta != null && meta.version() != null && !meta.version().isBlank()
+                && meta.requires() != null && meta.requires().stream().noneMatch(java.util.Objects::isNull)
+                && meta.requires().stream().anyMatch(req -> "net.minecraft".equals(req.uid())
+                    && req.equals() != null && !req.equals().isBlank()));
+    }
+
     /**
      * </a>
      * <pre>

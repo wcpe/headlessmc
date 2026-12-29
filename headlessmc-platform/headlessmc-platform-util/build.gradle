@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(':headlessmc-config')
     implementation project(':headlessmc-platform')
     implementation project(':headlessmc-net')
     implementation project(':headlessmc-files')
@@ -8,6 +9,7 @@ dependencies {
     runtimeOnly project(':headlessmc-util:headlessmc-util-json-jackson')
 
     testImplementation project(':headlessmc-platform:headlessmc-platform-vanilla')
+    testImplementation project(':headlessmc-util:headlessmc-util-json-jackson')
 }
 
 // This is just an intermediary project between headlessmc-platform and its implementations

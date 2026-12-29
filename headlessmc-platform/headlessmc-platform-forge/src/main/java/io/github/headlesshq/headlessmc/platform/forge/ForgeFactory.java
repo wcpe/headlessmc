@@ -5,7 +5,6 @@ import io.github.headlesshq.headlessmc.mods.ModType;
 import io.github.headlesshq.headlessmc.platform.*;
 import io.github.headlesshq.headlessmc.platform.client.ClientInstaller;
 import io.github.headlesshq.headlessmc.platform.client.ClientSupport;
-import io.github.headlesshq.headlessmc.platform.client.DefaultVersionMatcher;
 import io.github.headlesshq.headlessmc.platform.client.VersionMatcher;
 import io.github.headlesshq.headlessmc.platform.mods.ModReader;
 import io.github.headlesshq.headlessmc.platform.mods.ModSupport;
@@ -53,7 +52,7 @@ public class ForgeFactory {
         VanillaVersionService vanillaVersionService,
         @Forge VersionService versionService
     ) {
-        return new DefaultVersionMatcher(vanillaVersionService, versionService);
+        return new ForgeVersionMatcher(vanillaVersionService, versionService);
     }
 
     @Produces
@@ -87,16 +86,23 @@ public class ForgeFactory {
     @Forge
     @Produces
     @ApplicationScoped
-    Cache<PrismIndex> createPrismIndexCache(
+    Cache<PrismIndex> createPrismIndexCache(@Forge VersionIndex<PrismIndex> index) {
+        return index.cache();
+    }
+
+    @Forge
+    @Produces
+    @ApplicationScoped
+    VersionIndex<PrismIndex> createVersionIndex(
         PlatformCacheService platformCacheService,
         @ForgePrismIndex URI url
     ) {
-        //noinspection Convert2Diamond
-        return platformCacheService.versionCache(
+        return platformCacheService.versionIndex(
             new TypeLiteral<PrismIndex>() {},
             Forge.PLATFORM_NAME,
             url,
-            PrismIndex.CACHE_VERSION
+            PrismIndex.CACHE_VERSION,
+            index -> index.isValidFor("net.minecraftforge")
         );
     }
 

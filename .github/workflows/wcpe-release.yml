@@ -1,0 +1,82 @@
+name: HeadlessMC for Calcite
+
+on:
+  pull_request:
+  push:
+    tags:
+      - 'wcpe-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wcpe-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'wcpe/headlessmc' && (github.event_name == 'pull_request' || github.event.created)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - name: Test and build the executable JAR
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            scripts/build-wcpe-release.sh "$GITHUB_REF_NAME"
+          else
+            scripts/build-wcpe-release.sh
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: wcpe-release
+          path: |
+            build/wcpe-release/headlessmc.jar
+            build/wcpe-release/headlessmc.jar.sha256
+            build/wcpe-release/LICENSE
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wcpe-release
+          path: release
+      - name: Verify and publish the tested artifact
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq '.sha')" = "$GITHUB_SHA"
+          checksum=$(sha256sum headlessmc.jar)
+          test "$checksum" = "$(cat headlessmc.jar.sha256)"
+          test -s LICENSE
+          flags=()
+          if [[ ${tag#wcpe-v} == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$tag" headlessmc.jar headlessmc.jar.sha256 LICENSE \
+            --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+            --title "HeadlessMC $tag" \
+            --notes "HeadlessMC for Calcite (Java 25), built from $GITHUB_SHA.
+
+          SHA-256 of headlessmc.jar: ${checksum%% *}
+
+          Download both files, then verify with \`sha256sum -c headlessmc.jar.sha256\`."

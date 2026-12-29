@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URI;
 import java.nio.file.FileSystems;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +38,9 @@ public class VanillaVersionCacheTest {
         );
 
         VanillaManifest manifest = bundled.iterator().next();
-        assertFalse(manifest.versions().isEmpty());
+        assertTrue(manifest.isValid());
+        assertFalse(new VanillaManifest(List.of()).isValid());
+        assertFalse(new VanillaManifest(List.of(new VanillaManifest.Version("1.20.1", "release", ""))).isValid());
         assertNotNull(manifest.versions().getFirst().id());
     }
 

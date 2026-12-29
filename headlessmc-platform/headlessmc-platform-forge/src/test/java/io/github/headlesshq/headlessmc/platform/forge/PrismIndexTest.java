@@ -21,6 +21,16 @@ class PrismIndexTest {
     }
 
     @Test
+    void rejectsWrongPlatformAndUnusableVersionLists() {
+        var valid = new PrismIndex("net.neoforged", List.of(meta("47.1.104", "1.20.1")));
+        assertTrue(valid.isValidFor("net.neoforged"));
+        assertFalse(valid.isValidFor("net.minecraftforge"));
+        assertFalse(new PrismIndex("net.neoforged", List.of()).isValidFor("net.neoforged"));
+        assertFalse(new PrismIndex("net.neoforged", List.of(meta("47.1.104", null))).isValidFor("net.neoforged"));
+        assertFalse(new PrismIndex("net.neoforged", List.of(meta("", "1.20.1"))).isValidFor("net.neoforged"));
+    }
+
+    @Test
     void mcVersionIsReadFromTheRequirements() {
         assertEquals("1.20.2", meta("48.1.0", "1.20.2").getMcVersion());
     }

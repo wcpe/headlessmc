@@ -3,6 +3,7 @@ package io.github.headlesshq.headlessmc.platform.neoforge;
 import io.github.headlesshq.headlessmc.files.cache.Cache;
 import io.github.headlesshq.headlessmc.mods.ModType;
 import io.github.headlesshq.headlessmc.os.OS;
+import io.github.headlesshq.headlessmc.platform.VersionIndex;
 import io.github.headlesshq.headlessmc.platform.client.ClientInstaller;
 import io.github.headlesshq.headlessmc.platform.mods.ModReader;
 import io.github.headlesshq.headlessmc.platform.VersionService;
@@ -86,16 +87,23 @@ public class NeoForgeFactory {
     @NeoForge
     @Produces
     @ApplicationScoped
-    Cache<PrismIndex> createPrismIndexCache(
+    Cache<PrismIndex> createPrismIndexCache(@NeoForge VersionIndex<PrismIndex> index) {
+        return index.cache();
+    }
+
+    @NeoForge
+    @Produces
+    @ApplicationScoped
+    VersionIndex<PrismIndex> createVersionIndex(
         PlatformCacheService platformCacheService,
         @NeoForgePrismIndex URI url
     ) {
-        //noinspection Convert2Diamond
-        return platformCacheService.versionCache(
+        return platformCacheService.versionIndex(
             new TypeLiteral<PrismIndex>() {},
             NeoForge.PLATFORM_NAME,
             url,
-            PrismIndex.CACHE_VERSION
+            PrismIndex.CACHE_VERSION,
+            index -> index.isValidFor("net.neoforged")
         );
     }
 

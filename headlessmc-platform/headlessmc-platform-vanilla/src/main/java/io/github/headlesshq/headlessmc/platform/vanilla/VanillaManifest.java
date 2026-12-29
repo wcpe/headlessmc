@@ -32,6 +32,12 @@ import java.util.List;
  */
 @RegisterForReflection
 record VanillaManifest(List<VanillaManifest.Version> versions) implements ReflectionRegistered {
+    boolean isValid() {
+        return versions != null && !versions.isEmpty()
+            && versions.stream().allMatch(entry -> entry != null && entry.id() != null && !entry.id().isBlank()
+                && entry.type() != null && !entry.type().isBlank() && entry.url() != null && !entry.url().isBlank());
+    }
+
     @RegisterForReflection
     record Version(String id, String type, String url) implements ReflectionRegistered {}
 
