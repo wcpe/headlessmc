@@ -3,9 +3,14 @@ package io.github.headlesshq.headlessmc.platform.forge;
 import io.github.headlesshq.headlessmc.files.cache.Cache;
 import io.github.headlesshq.headlessmc.files.cache.CacheBuilder;
 import io.github.headlesshq.headlessmc.platform.BoundPlatformVersion;
+import io.github.headlesshq.headlessmc.platform.FakePlatform;
+import io.github.headlesshq.headlessmc.platform.FakePlatformService;
 import io.github.headlesshq.headlessmc.platform.FakeVanillaPlatform;
+import io.github.headlesshq.headlessmc.platform.PlatformException;
 import io.github.headlesshq.headlessmc.platform.PlatformVersion;
 import io.github.headlesshq.headlessmc.platform.VanillaVersion;
+import io.github.headlesshq.headlessmc.version.FakeVersion;
+import io.github.headlesshq.headlessmc.version.service.FakeVersionJsonService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +46,37 @@ class ForgeVersionServiceTest {
 
     private VanillaVersion vanilla(String name) {
         return new FakeVanillaPlatform(name).getVersionService().getVersion(name).orElseThrow();
+    }
+
+    @Test
+    void pinnedBuildUsesTheBundleButLatestStillRefreshes() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var cache = CacheBuilder.<PrismIndex>create()
+            .withSource(() -> Optional.of(new PrismIndex("net.minecraftforge", List.of(meta("47.3.0", "1.20.1")))))
+            .withSource(() -> {
+                reads.incrementAndGet();
+                return Optional.of(new PrismIndex("net.minecraftforge", List.of(
+                    meta("47.4.0", "1.20.1"), meta("47.3.0", "1.20.1")
+                )));
+            }).build();
+        var versions = new ForgeVersionService(Forge.PLATFORM_NAME, cache);
+        assertEquals("47.3.0", versions.getBuild(vanilla("1.20.1"), "47.3.0").orElseThrow().getName());
+        assertEquals(0, reads.get());
+        assertEquals("47.4.0", versions.getLatestBuild(vanilla("1.20.1")).orElseThrow().getName());
+        assertEquals(1, reads.get());
+    }
+
+    @Test
+    void sharedLegacyVersionIdsRequireTheEntireBuildNumber() {
+        metas.add(meta("47.1.10", "1.20.1"));
+        var vanilla = new FakeVanillaPlatform("1.20.1");
+        var platforms = new FakePlatformService(vanilla, new FakePlatform(Forge.PLATFORM_NAME, service));
+        var matcher = new ForgeFactory().createVersionMatcher(vanilla.getVersionService(), service);
+        var processor = new FakeVersionJsonService();
+        assertEquals("47.1.10", matcher.match(platforms, new FakeVersion("1.20.1-forge-47.1.10"), processor)
+            .getBuild().orElseThrow().getName());
+        assertThrows(PlatformException.class, () ->
+            matcher.match(platforms, new FakeVersion("1.20.1-forge-47.1.104"), processor));
     }
 
     @Test

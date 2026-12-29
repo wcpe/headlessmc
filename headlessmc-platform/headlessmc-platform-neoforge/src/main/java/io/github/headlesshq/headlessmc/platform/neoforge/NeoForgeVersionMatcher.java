@@ -2,9 +2,9 @@ package io.github.headlesshq.headlessmc.platform.neoforge;
 
 import io.github.headlesshq.headlessmc.exceptions.HeadlessMcException;
 import io.github.headlesshq.headlessmc.platform.*;
-import io.github.headlesshq.headlessmc.platform.client.DefaultVersionMatcher;
 import io.github.headlesshq.headlessmc.platform.client.VersionMatcher;
 import io.github.headlesshq.headlessmc.platform.forge.Forge;
+import io.github.headlesshq.headlessmc.platform.forge.ForgeVersionMatcher;
 import io.github.headlesshq.headlessmc.version.Version;
 import io.github.headlesshq.headlessmc.version.VersionProcessor;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -48,10 +49,29 @@ public class NeoForgeVersionMatcher implements VersionMatcher {
     public boolean canMatch(PlatformService platformService, Version version, VersionProcessor processor) {
         String id = version.getId().toLowerCase(Locale.ENGLISH);
         if (id.startsWith("1.20.1-forge")) {
-            return tryMatch(platformService, version, processor).isPresent();
+            return !declaresForgeGroup(version) && tryMatch(platformService, version, processor).isPresent();
         }
 
         return defaultVersionMatcher.canMatch(platformService, version, processor);
+    }
+
+    // Early NeoForge installers also used 1.20.1-forge-* ids. Only skip their
+    // index when unconditional game arguments positively identify Forge.
+    private static boolean declaresForgeGroup(Version version) {
+        var arguments = version.getArguments();
+        if (arguments == null) {
+            return false;
+        }
+
+        List<Version.Argument> game = arguments.getOrDefault(Version.GAME_ARGUMENTS, List.of());
+        if (game.stream().anyMatch(arg -> arg.getRules() != null && !arg.getRules().isEmpty())) {
+            return false;
+        }
+
+        List<String> values = game.stream().flatMap(arg -> arg.value().stream()).toList();
+        String group = "--fml.forgeGroup";
+        return Collections.frequency(values, group) == 1
+            && Collections.indexOfSubList(values, List.of(group, "net.minecraftforge")) >= 0;
     }
 
     private Optional<VersionID> tryMatch(PlatformService platformService, Version version, VersionProcessor processor) {
@@ -62,7 +82,7 @@ public class NeoForgeVersionMatcher implements VersionMatcher {
         }
     }
 
-    private static final class NeoForgeDefaultVersionMatcher extends DefaultVersionMatcher {
+    private static final class NeoForgeDefaultVersionMatcher extends ForgeVersionMatcher {
         public NeoForgeDefaultVersionMatcher(
             VanillaVersionService vanillaVersionService,
             VersionService versionService

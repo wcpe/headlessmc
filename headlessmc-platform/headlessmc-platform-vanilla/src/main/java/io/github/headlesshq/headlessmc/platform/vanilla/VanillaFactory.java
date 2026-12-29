@@ -1,6 +1,7 @@
 package io.github.headlesshq.headlessmc.platform.vanilla;
 
 import io.github.headlesshq.headlessmc.files.cache.Cache;
+import io.github.headlesshq.headlessmc.platform.VersionIndex;
 import io.github.headlesshq.headlessmc.platform.client.ClientInstaller;
 import io.github.headlesshq.headlessmc.platform.Vanilla;
 import io.github.headlesshq.headlessmc.platform.VanillaVersionService;
@@ -73,15 +74,23 @@ public class VanillaFactory {
     @Vanilla
     @Produces
     @ApplicationScoped
-    Cache<VanillaManifest> createBuildDataCache(
+    Cache<VanillaManifest> createBuildDataCache(@Vanilla VersionIndex<VanillaManifest> index) {
+        return index.cache();
+    }
+
+    @Vanilla
+    @Produces
+    @ApplicationScoped
+    VersionIndex<VanillaManifest> createVersionIndex(
         PlatformCacheService platformCacheService,
         @VersionManifest URI url
     ) {
-        //noinspection Convert2Diamond
-        return platformCacheService.versionCache(
+        return platformCacheService.versionIndex(
             new TypeLiteral<VanillaManifest>() {},
             Vanilla.PLATFORM_NAME,
-            url
+            url,
+            0L,
+            VanillaManifest::isValid
         );
     }
 

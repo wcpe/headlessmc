@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.SequencedSet;
 import java.util.Set;
 
@@ -59,6 +60,15 @@ public class ForgeVersionService extends AbstractJsonVersionService<BoundPlatfor
     @Override
     public SequencedSet<BoundPlatformVersion> getBuilds(VanillaVersion version) throws HeadlessMcException {
         return filter(getVersions(), version);
+    }
+
+    @Override
+    public Optional<BoundPlatformVersion> getBuild(VanillaVersion version, String build) {
+        // Exact versions already in the bundle need no refresh. Keep latest/stable on the full index.
+        return getSetView().stream()
+            .flatMap(SequencedSet::stream)
+            .filter(candidate -> candidate.getVanillaVersion().equals(version.getName()) && candidate.getName().equals(build))
+            .findFirst();
     }
 
     @Override // expose to this package
